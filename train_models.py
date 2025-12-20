@@ -208,7 +208,7 @@ def generate_recommendations(sample):
 
     study = _num('Study hours')
     if study < 4:
-        recs.append('Increase study time: aim for 4+ hours/day with focused sessions (Pomodoro).')
+        recs.append('Increase study time: aim for 4+ hours/day with focused sessions.')
 
     att = _num('Attendance percentage')
     if att < 75:
