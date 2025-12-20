@@ -196,4 +196,101 @@ y_lstm_pred = np.argmax(y_lstm_pred_proba, axis=1)
 print('BiLSTM Classification Report:')
 print(classification_report(y_test, y_lstm_pred, target_names=le.classes_))
 
+
+# --- Recommendations and per-student printing helpers ---
+def generate_recommendations(sample):
+    recs = []
+    def _num(k):
+        try:
+            return float(sample.get(k, 0))
+        except Exception:
+            return 0
+
+    study = _num('Study hours')
+    if study < 4:
+        recs.append('Increase study time: aim for 4+ hours/day with focused sessions (Pomodoro).')
+
+    att = _num('Attendance percentage')
+    if att < 75:
+        recs.append('Improve attendance to >=75%; review missed lectures from recordings or notes.')
+
+    backlogs = _num('No. of backlogs')
+    if backlogs > 0:
+        recs.append('Clear backlogs early: prioritise weak subjects and get tutor/instructor help.')
+
+    if int(sample.get('uses_textbooks', 0)) == 0:
+        recs.append('Use textbooks and reference material to strengthen fundamentals.')
+
+    if int(sample.get('library_yes', 0)) == 0:
+        recs.append('Use the library for focused study time and access to resources.')
+
+    if int(sample.get('internet_yes', 0)) == 0:
+        recs.append('Improve reliable internet access (campus/library) for online learning resources.')
+
+    if int(sample.get('sleep_ord', 2)) < 2:
+        recs.append('Improve sleep towards 6–8 hours nightly for better concentration and memory.')
+
+    if int(sample.get('class_eng', 1)) < 1:
+        recs.append('Increase classroom engagement: ask questions and participate in discussions.')
+
+    if int(sample.get('peer_inter', 1)) < 1:
+        recs.append('Form or join study groups to reinforce learning by teaching others.')
+
+    if _num('sem_mean') < 50:
+        recs.append('Seek tutoring/mentoring for core concepts rather than rote practice.')
+
+    if len(recs) == 0:
+        recs.append('Keep up the good habits: balanced study, attendance, engagement, and rest.')
+
+    return recs
+
+
+def _format_val(v):
+    if isinstance(v, (np.bool_, bool)):
+        return int(v)
+    return v
+
+
+def print_individual_by_df_index(df_index):
+    # find position in test split
+    try:
+        pos = list(idx_test).index(df_index)
+    except ValueError:
+        print(f"Index {df_index} not found in test set.")
+        return
+    sample = X_test_s.iloc[pos]
+    print(f"\nStudent (df index) {df_index} — feature values:")
+    for name in X_test_s.columns:
+        print(f" - {name}: {_format_val(sample.get(name))}")
+
+    preds = {}
+    try:
+        preds['RandomForest'] = le.classes_[rf_pred[pos]]
+    except Exception:
+        preds['RandomForest'] = 'n/a'
+    try:
+        preds['XGBoost'] = le.classes_[xgb_pred[pos]]
+    except Exception:
+        preds['XGBoost'] = 'n/a'
+    try:
+        preds['BiLSTM'] = le.classes_[y_lstm_pred[pos]]
+    except Exception:
+        preds['BiLSTM'] = 'n/a'
+
+    print('Predictions:')
+    for k, v in preds.items():
+        print(f" - {k}: {v}")
+
+    print('Recommendations:')
+    for r in generate_recommendations(sample):
+        print(f" - {r}")
+
+
+# By default show a few test set examples with full feature names + recommendations
+n_show = min(5, len(X_test_s))
+print(f"\nShowing {n_show} test samples with full feature names and recommendations:")
+for i in range(n_show):
+    df_idx = idx_test[i]
+    print_individual_by_df_index(df_idx)
+
 print('Done')
