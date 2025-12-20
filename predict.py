@@ -208,6 +208,69 @@ def main():
     print('\n--- Prediction Result ---')
     print(f'Predicted academic trend: {pred_label}')
 
+    # Build a sample series with full feature names in the same order used for the model
+    sample = pd.Series(x, index=features)
+
+    # print full feature names and their values
+    print('\nStudent feature values:')
+    def _fmt(v):
+        if isinstance(v, (np.bool_, bool)):
+            return int(v)
+        return v
+    for n in sample.index:
+        print(f" - {n}: {_fmt(sample[n])}")
+
+    # generate recommendations based on the entered values
+    def generate_recommendations(s: pd.Series):
+        recs = []
+        def _num(k):
+            try:
+                return float(s.get(k, 0))
+            except Exception:
+                return 0.0
+
+        study = _num('Study hours') if 'Study hours' in s.index else 0.0
+        if study < 4:
+            recs.append('Increase study time: aim for 4+ hours/day with focused sessions (Pomodoro).')
+
+        att = _num('Attendance percentage') if 'Attendance percentage' in s.index else 0.0
+        if att < 75:
+            recs.append('Improve attendance to >=75%; review missed lectures from recordings or notes.')
+
+        backlogs = _num('No. of backlogs') if 'No. of backlogs' in s.index else 0.0
+        if backlogs > 0:
+            recs.append('Clear backlogs early: prioritise weak subjects and get tutor/instructor help.')
+
+        if int(s.get('uses_textbooks', 0)) == 0:
+            recs.append('Use textbooks and reference material to strengthen fundamentals.')
+
+        if int(s.get('library_yes', 0)) == 0:
+            recs.append('Use the library for focused study time and access to resources.')
+
+        if int(s.get('internet_yes', 0)) == 0:
+            recs.append('Improve reliable internet access (campus/library) for online learning resources.')
+
+        if int(s.get('sleep_ord', 2)) < 2:
+            recs.append('Improve sleep towards 6–8 hours nightly for better concentration and memory.')
+
+        if int(s.get('class_eng', 1)) < 1:
+            recs.append('Increase classroom engagement: ask questions and participate in discussions.')
+
+        if int(s.get('peer_inter', 1)) < 1:
+            recs.append('Form or join study groups to reinforce learning by teaching others.')
+
+        if _num('sem_mean') < 50:
+            recs.append('Seek tutoring/mentoring for core concepts rather than rote practice.')
+
+        if len(recs) == 0:
+            recs.append('Maintain current good practices: balanced study, attendance, engagement, and rest.')
+
+        return recs
+
+    print('\nRecommendations:')
+    for r in generate_recommendations(sample):
+        print(f" - {r}")
+
     if pred_label == 'deteriorating':
         # approximate local contribution using (x - mean) * feature_importances
         importances = rf.feature_importances_
