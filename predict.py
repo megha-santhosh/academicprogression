@@ -211,15 +211,6 @@ def main():
     # Build a sample series with full feature names in the same order used for the model
     sample = pd.Series(x, index=features)
 
-    # print full feature names and their values
-    print('\nStudent feature values:')
-    def _fmt(v):
-        if isinstance(v, (np.bool_, bool)):
-            return int(v)
-        return v
-    for n in sample.index:
-        print(f" - {n}: {_fmt(sample[n])}")
-
     # generate recommendations based on the entered values
     def generate_recommendations(s: pd.Series):
         recs = []
@@ -258,6 +249,15 @@ def main():
 
         if int(s.get('peer_inter', 1)) < 1:
             recs.append('Form or join study groups to reinforce learning by teaching others.')
+
+        # extracurricular activities suggestions
+        extra = int(s.get('extra_yes', 0))
+        if extra == 0:
+            recs.append('Participate in extracurricular activities to build time-management, motivation, and peer-support.')
+        else:
+            # if involved in many activities but academics low, suggest balancing
+            if study < 4 or att < 75 or _num('sem_mean') < 50:
+                recs.append('Balance extracurricular activities with academics: reduce time on activities or delegate responsibilities when needed.')
 
         if _num('sem_mean') < 50:
             recs.append('Seek tutoring/mentoring for core concepts rather than rote practice.')
